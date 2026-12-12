@@ -35,6 +35,9 @@ describe("team-name aliases", () => {
     expect(canonicalizeTeamName(" Barcelona(Md. Hafizul Islam) ")).toBe("Barcelona");
     expect(canonicalizeTeamName("realmadrid 1")).toBe("Real Madrid");
     expect(canonicalizeTeamName("Real Madrid 2")).toBe("Real Madrid");
+    expect(canonicalizeTeamName("Real Madrid (Tanvir Alif)")).toBe("Real Madrid");
+    expect(canonicalizeTeamName("Bayern Munich(Eftekharul Islam)")).toBe("Bayern Munich");
+    expect(canonicalizeTeamName("Beyern Munich (Eftekharul Islam)")).toBe("Bayern Munich");
     expect(canonicalizeTeamName("Paris Saint-Germain( Ahnaf Habib)")).toBe("Liverpool");
     expect(canonicalizeTeamName("Paris Saint Giant")).toBe("Liverpool");
   });
@@ -49,6 +52,15 @@ describe("team-name aliases", () => {
     expect(() => createTournamentState([
       { id: "team-1", name: "Real Madrid" },
       { id: "team-2", name: "Real Madrid 2" },
+    ], { type: "direct-knockout" })).toThrow(/Duplicate team name/);
+
+    expect(() => createTournamentState([
+      { id: "team-1", name: "Bayern Munich" },
+      { id: "team-2", name: "Bayern Munich(Eftekharul Islam)" },
+    ], { type: "direct-knockout" })).toThrow(/Duplicate team name/);
+    expect(() => createTournamentState([
+      { id: "team-1", name: "Real Madrid" },
+      { id: "team-2", name: "Real Madrid (Tanvir Alif)" },
     ], { type: "direct-knockout" })).toThrow(/Duplicate team name/);
   });
 });
