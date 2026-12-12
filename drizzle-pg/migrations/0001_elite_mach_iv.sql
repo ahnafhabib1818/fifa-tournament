@@ -1,0 +1,1 @@
+ALTER TABLE "tournaments" ADD COLUMN "deletedAt" timestamp with time zone;

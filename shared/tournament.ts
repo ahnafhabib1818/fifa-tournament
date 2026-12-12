@@ -12,6 +12,7 @@ export type LeagueProgression =
 /** Explicit user selection; this is never inferred from the team count. */
 export type TournamentFormat =
   | { type: "league"; progression: LeagueProgression }
+  | { type: "champions-league" }
   | { type: "groups"; groupCount: number; qualifiersPerGroup: number }
   | { type: "direct-knockout" };
 
@@ -28,6 +29,7 @@ export interface Fixture {
   id: string;
   stage: FixtureStage;
   round: number;
+  leg?: 1 | 2;
   groupId?: string;
   homeTeamId: string | null;
   awayTeamId: string | null;
@@ -61,6 +63,18 @@ export interface Standing {
   goalsAgainst: number;
   goalDifference: number;
   points: number;
+}
+
+export interface ArchiveTeamStats {
+  teamName: string;
+  appearances: number;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  championships: number;
 }
 
 export interface PenaltyScore {
@@ -163,6 +177,31 @@ export function generateRoundRobinFixtures(
   return fixtures;
 }
 
+/** Creates home-and-away fixtures while keeping first-leg scores independent. */
+export function generateDoubleRoundRobinFixtures(teams: Team[]): Fixture[] {
+  const firstLeg = generateRoundRobinFixtures(teams, "league").map((fixture) => ({
+    ...fixture,
+    leg: 1 as const,
+  }));
+  const roundCount = Math.max(1, ...firstLeg.map((fixture) => fixture.round));
+  const secondLeg = firstLeg.map((fixture) => {
+    const reverse: Fixture = {
+      ...fixture,
+      id: `${fixture.id}-leg2`,
+      round: fixture.round + roundCount,
+      leg: 2,
+      homeScore: null,
+      awayScore: null,
+    };
+    if (fixture.status !== "bye") {
+      reverse.homeTeamId = fixture.awayTeamId;
+      reverse.awayTeamId = fixture.homeTeamId;
+    }
+    return reverse;
+  });
+  return [...firstLeg, ...secondLeg];
+}
+
 const groupLabel = (index: number): string => {
   let value = index + 1;
   let label = "";
@@ -201,6 +240,11 @@ export function createTournamentState(
       throw new Error("A top-4 semifinal requires at least four teams.");
     }
     fixtures = generateRoundRobinFixtures(copiedTeams, "league");
+  } else if (selectedFormat.type === "champions-league") {
+    if (copiedTeams.length < 4) {
+      throw new Error("Champions League needs at least four teams for the semifinals.");
+    }
+    fixtures = generateDoubleRoundRobinFixtures(copiedTeams);
   } else if (selectedFormat.type === "groups") {
     assertPositiveInteger(selectedFormat.groupCount, "Group count");
     assertPositiveInteger(selectedFormat.qualifiersPerGroup, "Qualifiers per group");
@@ -359,6 +403,13 @@ export function selectQualifiers(state: TournamentState): Team[] {
   const teamsById = new Map(state.teams.map((team) => [team.id, team]));
   if (state.format.type === "direct-knockout") return [...state.teams];
 
+  if (state.format.type === "champions-league") {
+    return computeStandings(state.teams, state.fixtures, { stage: "league" })
+      .slice(0, 4)
+      .map((standing) => teamsById.get(standing.teamId)!)
+      .filter(Boolean);
+  }
+
   if (state.format.type === "league") {
     const progression = state.format.progression;
     const count = progression.type === "none"
@@ -389,6 +440,77 @@ export function selectQualifiers(state: TournamentState): Team[] {
     );
   }
   return qualifiers;
+}
+
+/** Returns the winner if this saved tournament has reached a completed champion decision. */
+export function getTournamentChampion(state: TournamentState): Team | undefined {
+  const knockout = state.fixtures.filter((fixture) => fixture.stage === "knockout");
+  if (knockout.length > 0) {
+    const finalRound = Math.max(...knockout.map((fixture) => fixture.round));
+    const finalFixtures = knockout.filter((fixture) => fixture.round === finalRound);
+    const winnerId = finalFixtures.length === 1 ? finalFixtures[0].winnerTeamId : undefined;
+    return winnerId ? state.teams.find((team) => team.id === winnerId) : undefined;
+  }
+
+  // Old saved league states already used progression.type === "none" for
+  // the Premier League-style, table-winner-is-champion format.
+  if (state.format.type === "league" && state.format.progression.type === "none") {
+    const fixtures = state.fixtures.filter((fixture) => fixture.stage === "league");
+    if (fixtures.length === 0 || !fixtures.every((fixture) => fixture.status === "completed" || fixture.status === "bye")) {
+      return undefined;
+    }
+    const championId = computeStandings(state.teams, state.fixtures, { stage: "league" })[0]?.teamId;
+    return championId ? state.teams.find((team) => team.id === championId) : undefined;
+  }
+  return undefined;
+}
+
+/** Recomputes all-time stats from persisted tournaments so historical records stay the source of truth. */
+export function computeArchiveTeamStats(states: readonly TournamentState[]): ArchiveTeamStats[] {
+  const totals = new Map<string, ArchiveTeamStats>();
+  const keyFor = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const getOrCreate = (team: Team) => {
+    const key = keyFor(team.name);
+    let row = totals.get(key);
+    if (!row) {
+      row = {
+        teamName: team.name.trim(), appearances: 0, played: 0,
+        wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0,
+        championships: 0,
+      };
+      totals.set(key, row);
+    }
+    return row;
+  };
+
+  for (const state of states) {
+    for (const team of state.teams) getOrCreate(team).appearances += 1;
+    const teamsById = new Map(state.teams.map((team) => [team.id, team]));
+    for (const fixture of state.fixtures) {
+      if (fixture.status !== "completed" || fixture.homeScore === null || fixture.awayScore === null || !fixture.homeTeamId || !fixture.awayTeamId) continue;
+      const homeTeam = teamsById.get(fixture.homeTeamId);
+      const awayTeam = teamsById.get(fixture.awayTeamId);
+      if (!homeTeam || !awayTeam) continue;
+      const home = getOrCreate(homeTeam);
+      const away = getOrCreate(awayTeam);
+      home.played += 1;
+      away.played += 1;
+      home.goalsFor += fixture.homeScore;
+      home.goalsAgainst += fixture.awayScore;
+      away.goalsFor += fixture.awayScore;
+      away.goalsAgainst += fixture.homeScore;
+      if (fixture.homeScore > fixture.awayScore) { home.wins += 1; away.losses += 1; }
+      else if (fixture.homeScore < fixture.awayScore) { away.wins += 1; home.losses += 1; }
+      else { home.draws += 1; away.draws += 1; }
+    }
+    const champion = getTournamentChampion(state);
+    if (champion) getOrCreate(champion).championships += 1;
+  }
+
+  return [...totals.values()].sort((a, b) =>
+    b.championships - a.championships || b.goalsFor - a.goalsFor ||
+    b.wins - a.wins || a.teamName.localeCompare(b.teamName)
+  );
 }
 
 const seededSlotOrder = (size: number): number[] => {

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "../drizzle-pg/schema";
@@ -72,7 +72,13 @@ export async function getUserByOpenId(openId: string) {
 export async function listTournaments(): Promise<TournamentRow[]> {
   const db = await getDb();
   if (!db) throw new Error("Tournament archive database is not available.");
-  return db.select().from(tournaments).orderBy(desc(tournaments.updatedAt));
+  return db.select().from(tournaments).where(isNull(tournaments.deletedAt)).orderBy(desc(tournaments.updatedAt));
+}
+
+export async function listTrashedTournaments(): Promise<TournamentRow[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Tournament archive database is not available.");
+  return db.select().from(tournaments).where(isNotNull(tournaments.deletedAt)).orderBy(desc(tournaments.deletedAt));
 }
 
 export async function getTournamentById(id: string): Promise<TournamentRow | undefined> {
@@ -92,6 +98,26 @@ export async function insertTournament(input: {
   const db = await getDb();
   if (!db) throw new Error("Tournament archive database is not available.");
   await db.insert(tournaments).values(input);
+}
+
+export async function softDeleteTournament(id: string): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Tournament archive database is not available.");
+  const updated = await db.update(tournaments)
+    .set({ deletedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(tournaments.id, id), isNull(tournaments.deletedAt)))
+    .returning({ id: tournaments.id });
+  return updated.length > 0;
+}
+
+export async function restoreTournament(id: string): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Tournament archive database is not available.");
+  const updated = await db.update(tournaments)
+    .set({ deletedAt: null, updatedAt: new Date() })
+    .where(and(eq(tournaments.id, id), isNotNull(tournaments.deletedAt)))
+    .returning({ id: tournaments.id });
+  return updated.length > 0;
 }
 
 export class TournamentVersionConflictError extends Error {
@@ -118,6 +144,6 @@ export async function saveTournamentState(input: {
     status: input.status,
     version: input.version + 1,
     updatedAt: new Date(),
-  }).where(and(eq(tournaments.id, input.id), eq(tournaments.version, input.version))).returning({ id: tournaments.id });
+  }).where(and(eq(tournaments.id, input.id), eq(tournaments.version, input.version), isNull(tournaments.deletedAt))).returning({ id: tournaments.id });
   if (updated.length === 0) throw new TournamentVersionConflictError();
 }

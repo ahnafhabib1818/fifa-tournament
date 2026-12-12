@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleHelp, Flag, Medal, Pencil, Save, Shield, Sparkles, Trophy, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleHelp, Flag, Medal, Pencil, Save, Shield, Sparkles, Trash2, Trophy, Users } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import {
   computeStandings,
   generateKnockoutFixtures,
+  getTournamentChampion,
   recordMatchScore,
   selectQualifiers,
   type Fixture,
@@ -22,6 +23,7 @@ const friendlyDate = (value: Date | string) => new Intl.DateTimeFormat("bn-BD", 
 
 function formatName(state: TournamentState) {
   if (state.format.type === "direct-knockout") return "সরাসরি নকআউট";
+  if (state.format.type === "champions-league") return "চ্যাম্পিয়নস লিগ · ২ লেগ + টপ ৪";
   if (state.format.type === "groups") return `${state.format.groupCount} গ্রুপ · ${state.format.qualifiersPerGroup} দল উঠবে`;
   if (state.format.progression.type === "none") return "একক পয়েন্ট টেবিল";
   if (state.format.progression.type === "top-2-final") return "শীর্ষ ২ · ফাইনাল";
@@ -39,14 +41,6 @@ function latestKnockoutRound(state: TournamentState) {
   return rounds.length ? Math.max(...rounds) : 0;
 }
 
-function knockoutChampion(state: TournamentState): Team | undefined {
-  const round = latestKnockoutRound(state);
-  if (!round) return undefined;
-  const matches = state.fixtures.filter((fixture) => fixture.stage === "knockout" && fixture.round === round);
-  if (matches.length !== 1 || !matches[0].winnerTeamId) return undefined;
-  return state.teams.find((team) => team.id === matches[0].winnerTeamId);
-}
-
 export default function TournamentPage({ id }: { id: string }) {
   const [tab, setTab] = useState<TabKey>("fixtures");
   const utils = trpc.useUtils();
@@ -61,6 +55,14 @@ export default function TournamentPage({ id }: { id: string }) {
       void Promise.all([utils.tournament.get.invalidate({ id }), utils.tournament.list.invalidate()]);
     },
   });
+  const trashTournament = trpc.tournament.delete.useMutation({
+    onSuccess: async () => {
+      await Promise.all([utils.tournament.list.invalidate(), utils.tournament.trash.invalidate()]);
+      toast.success("টুর্নামেন্ট Trash-এ সরানো হয়েছে; পরে ফিরিয়ে আনা যাবে");
+      window.location.href = "/";
+    },
+    onError: (error) => toast.error(error.message),
+  });
 
   if (query.isLoading) return <div className="page-loading"><span className="spinner" /> টুর্নামেন্ট খুলছে…</div>;
   if (query.isError) return <div className="page-loading error-page"><CircleHelp size={26} /><strong>টুর্নামেন্টটি খোলা যায়নি</strong><button className="button button-outline" onClick={() => query.refetch()}>আবার চেষ্টা</button><Link className="back-link" href="/">আর্কাইভে ফিরো</Link></div>;
@@ -72,12 +74,10 @@ export default function TournamentPage({ id }: { id: string }) {
   const hasKnockout = state.fixtures.some((fixture) => fixture.stage === "knockout");
   const round = latestKnockoutRound(state);
   const currentKnockoutFixtures = state.fixtures.filter((fixture) => fixture.stage === "knockout" && fixture.round === round);
-  const canStartFromLeague = state.format.type === "league" && state.format.progression.type !== "none" && !hasKnockout && allStageFixturesDone(state, "league");
+  const canStartFromLeague = ((state.format.type === "league" && state.format.progression.type !== "none") || state.format.type === "champions-league") && !hasKnockout && allStageFixturesDone(state, "league");
   const canStartFromGroups = state.format.type === "groups" && !hasKnockout && allStageFixturesDone(state, "group");
   const canCreateNextRound = hasKnockout && currentKnockoutFixtures.length > 0 && currentKnockoutFixtures.every((fixture) => fixture.status === "completed" || fixture.status === "bye") && currentKnockoutFixtures.some((fixture) => fixture.winnerTeamId) && new Set(currentKnockoutFixtures.map((fixture) => fixture.winnerTeamId).filter(Boolean)).size > 1;
-  const champion = knockoutChampion(state) ?? (state.format.type === "league" && state.format.progression.type === "none" && allStageFixturesDone(state, "league")
-    ? teamById.get(computeStandings(state.teams, state.fixtures, { stage: "league" })[0]?.teamId ?? "")
-    : undefined);
+  const champion = getTournamentChampion(state);
 
   const persist = (next: TournamentState) => save.mutate({ id, version: record.version, state: next });
   const editFixture = (fixture: Fixture, homeTeamId: string, awayTeamId: string): boolean => {
@@ -86,7 +86,7 @@ export default function TournamentPage({ id }: { id: string }) {
       return false;
     }
     const pairKey = [homeTeamId, awayTeamId].sort().join("|");
-    const duplicate = state.fixtures.some((item) => item.id !== fixture.id && item.stage === fixture.stage && item.groupId === fixture.groupId && (fixture.stage !== "knockout" || item.round === fixture.round) && item.homeTeamId && item.awayTeamId && [item.homeTeamId, item.awayTeamId].sort().join("|") === pairKey);
+    const duplicate = state.fixtures.some((item) => item.id !== fixture.id && item.stage === fixture.stage && item.groupId === fixture.groupId && item.leg === fixture.leg && (fixture.stage !== "knockout" || item.round === fixture.round) && item.homeTeamId && item.awayTeamId && [item.homeTeamId, item.awayTeamId].sort().join("|") === pairKey);
     if (duplicate) {
       toast.error("এই দুই দলের ম্যাচ ফিক্সচারে আগে থেকেই আছে।");
       return false;
@@ -150,6 +150,8 @@ export default function TournamentPage({ id }: { id: string }) {
     group: state.fixtures.filter((fixture) => fixture.stage === "group"),
     knockout: state.fixtures.filter((fixture) => fixture.stage === "knockout"),
   };
+  const firstLegFixtures = fixturesByStage.league.filter((fixture) => fixture.leg === 1);
+  const secondLegFixtures = fixturesByStage.league.filter((fixture) => fixture.leg === 2);
   const totalMatches = state.fixtures.filter((fixture) => fixture.status !== "bye").length;
   const playedMatches = state.fixtures.filter((fixture) => fixture.status === "completed").length;
   const progress = totalMatches ? Math.round((playedMatches / totalMatches) * 100) : 0;
@@ -169,7 +171,7 @@ export default function TournamentPage({ id }: { id: string }) {
         {champion && <section className="champion-banner"><div className="champion-cup"><Trophy size={24} /></div><div><span>TOURNAMENT CHAMPION</span><strong>{champion.name}</strong></div><div className="champion-stars">★ ★ ★</div></section>}
 
         <section className="detail-section" id="fixtures">
-          <div className="detail-heading"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> YOUR MATCHDAY</div><h2>টুর্নামেন্ট বোর্ড</h2></div><div className="detail-actions"><span className="autosave-note"><Shield size={15} /> প্রতিটি স্কোর সেভ হয়</span></div></div>
+          <div className="detail-heading"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> YOUR MATCHDAY</div><h2>টুর্নামেন্ট বোর্ড</h2></div><div className="detail-actions"><span className="autosave-note"><Shield size={15} /> প্রতিটি স্কোর সেভ হয়</span><button className="button button-outline" disabled={trashTournament.isPending} onClick={() => { if (window.confirm("এই টুর্নামেন্টটি Trash-এ সরাব? এর সব score ও পুরোনো data রাখা হবে, আর Trash থেকে ফিরিয়ে আনা যাবে।")) trashTournament.mutate({ id }); }}><Trash2 size={15} /> Trash-এ সরাও</button></div></div>
           <div className="detail-tabs" role="tablist" aria-label="টুর্নামেন্ট ভিউ">
             <button className={tab === "fixtures" ? "active" : ""} onClick={() => setTab("fixtures")} role="tab"><CalendarDays size={16} /> ফিক্সচার <span>{totalMatches}</span></button>
             <button className={tab === "table" ? "active" : ""} onClick={() => setTab("table")} role="tab"><Medal size={16} /> পয়েন্ট টেবিল</button>
@@ -177,7 +179,7 @@ export default function TournamentPage({ id }: { id: string }) {
           </div>
 
           {tab === "fixtures" && <div className="fixtures-view">
-            {fixturesByStage.league.length > 0 && <FixtureStageSection title="লিগ পর্ব" note="সব দল একে অপরের মুখোমুখি" fixtures={fixturesByStage.league} teams={teamById} availableTeams={state.teams} saving={save.isPending} onSave={saveFixture} onEdit={editFixture} />}
+            {firstLegFixtures.length > 0 && state.format.type === "champions-league" ? <><FixtureStageSection title="প্রথম লেগ · First Leg" note="প্রতিটি জুটির প্রথম ম্যাচ" fixtures={firstLegFixtures} teams={teamById} availableTeams={state.teams} saving={save.isPending} onSave={saveFixture} onEdit={editFixture} /><FixtureStageSection title="দ্বিতীয় লেগ · Second Leg" note="Home/Away বদলে ফিরতি ম্যাচ" fixtures={secondLegFixtures} teams={teamById} availableTeams={state.teams} saving={save.isPending} onSave={saveFixture} onEdit={editFixture} /></> : fixturesByStage.league.length > 0 && <FixtureStageSection title="লিগ পর্ব" note="সব দল একে অপরের মুখোমুখি" fixtures={fixturesByStage.league} teams={teamById} availableTeams={state.teams} saving={save.isPending} onSave={saveFixture} onEdit={editFixture} />}
             {fixturesByStage.group.length > 0 && state.groups.map((group) => <FixtureStageSection key={group.id} title={group.name} note={`${group.teamIds.length} দল · গ্রুপ পর্ব`} fixtures={fixturesByStage.group.filter((fixture) => fixture.groupId === group.id)} teams={teamById} availableTeams={group.teamIds.map((teamId) => teamById.get(teamId)!).filter(Boolean)} saving={save.isPending} onSave={saveFixture} onEdit={editFixture} />)}
             {fixturesByStage.knockout.length > 0 && <FixtureStageSection title="নকআউট পর্ব" note="জয়ী দল পরের রাউন্ডে" fixtures={fixturesByStage.knockout} teams={teamById} availableTeams={state.teams} saving={save.isPending} onSave={saveFixture} onEdit={editFixture} knockout />}
             {fixturesByStage.league.length === 0 && fixturesByStage.group.length === 0 && fixturesByStage.knockout.length === 0 && <div className="empty-panel">এখনও কোনো ফিক্সচার নেই।</div>}
@@ -185,12 +187,12 @@ export default function TournamentPage({ id }: { id: string }) {
 
           {tab === "table" && <div className="tables-view">
             {state.format.type === "groups" ? state.groups.map((group) => <StandingsTable key={group.id} title={group.name} standings={computeStandings(group.teamIds.map((teamId) => teamById.get(teamId)!).filter(Boolean), state.fixtures, { stage: "group", groupId: group.id })} />)
-              : state.format.type === "league" ? <StandingsTable title="লিগ টেবিল" standings={computeStandings(state.teams, state.fixtures, { stage: "league" })} />
+              : state.format.type === "league" || state.format.type === "champions-league" ? <StandingsTable title={state.format.type === "champions-league" ? "চ্যাম্পিয়নস লিগ টেবিল · দুই লেগ মিলিয়ে" : "লিগ টেবিল"} standings={computeStandings(state.teams, state.fixtures, { stage: "league" })} />
                 : <div className="bracket-hint"><Trophy size={24} /><strong>সরাসরি নকআউট</strong><span>পয়েন্ট টেবিল নেই—জিতলেই পরের রাউন্ড।</span><button className="text-button" onClick={() => setTab("bracket")}>ব্র্যাকেট দেখো <ArrowRight size={15} /></button></div>}
           </div>}
 
           {tab === "bracket" && <div className="bracket-view">
-            {fixturesByStage.knockout.length === 0 ? <div className="bracket-hint"><Flag size={24} /><strong>এখনও নকআউট শুরু হয়নি</strong><span>পয়েন্ট টেবিলের সব ম্যাচ শেষ হলে তোমরা বাছাইপর্ব শুরু করতে পারবে।</span></div> : <div className="bracket-rounds">{Array.from(new Set(fixturesByStage.knockout.map((fixture) => fixture.round))).sort((a, b) => a - b).map((roundNo) => <div className="bracket-round" key={roundNo}><div className="bracket-round-title"><span>ROUND {String(roundNo).padStart(2, "0")}</span><strong>{roundNo === 1 ? "প্রথম রাউন্ড" : roundNo === latestKnockoutRound(state) && fixturesByStage.knockout.filter((fixture) => fixture.round === roundNo).length === 1 ? "ফাইনাল" : `${roundNo}য় রাউন্ড`}</strong></div>{fixturesByStage.knockout.filter((fixture) => fixture.round === roundNo).map((fixture) => <BracketMatch key={fixture.id} fixture={fixture} teams={teamById} />)}</div>)}</div>}
+            {fixturesByStage.knockout.length === 0 ? <div className="bracket-hint"><Flag size={24} /><strong>এখনও নকআউট শুরু হয়নি</strong><span>পয়েন্ট টেবিলের সব ম্যাচ শেষ হলে তোমরা বাছাইপর্ব শুরু করতে পারবে।</span></div> : <div className="bracket-rounds">{Array.from(new Set(fixturesByStage.knockout.map((fixture) => fixture.round))).sort((a, b) => a - b).map((roundNo) => <div className="bracket-round" key={roundNo}><div className="bracket-round-title"><span>ROUND {String(roundNo).padStart(2, "0")}</span><strong>{roundNo === 1 && state.format.type === "champions-league" ? "সেমিফাইনাল" : roundNo === latestKnockoutRound(state) && fixturesByStage.knockout.filter((fixture) => fixture.round === roundNo).length === 1 ? "ফাইনাল" : `${roundNo}য় রাউন্ড`}</strong></div>{fixturesByStage.knockout.filter((fixture) => fixture.round === roundNo).map((fixture) => <BracketMatch key={fixture.id} fixture={fixture} teams={teamById} />)}</div>)}</div>}
           </div>}
 
           {(canStartFromLeague || canStartFromGroups) && <div className="advance-panel"><div className="advance-icon"><Sparkles size={18} /></div><div><strong>লিগ পর্ব শেষ—এবার নকআউট!</strong><span>তোমাদের বেছে নেওয়া নিয়ম অনুযায়ী সেরা দলগুলো এগোবে।</span></div><button className="button button-green" onClick={advance} disabled={save.isPending}>নকআউট তৈরি করো <ArrowRight size={16} /></button></div>}
