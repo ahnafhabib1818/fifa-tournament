@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeArchiveTeamStats,
   computeStandings,
   createTournamentState,
+  generateDoubleRoundRobinFixtures,
   generateKnockoutFixtures,
   generateRoundRobinFixtures,
+  getTournamentChampion,
   recordMatchScore,
   selectQualifiers,
   type Team,
@@ -132,5 +135,76 @@ describe("head-to-head tie-break", () => {
     expect(standings.slice(0, 2).map((row) => row.teamId)).toEqual(["team-1", "team-2"]);
     expect(standings[0]).toMatchObject({ points: 6, goalDifference: 1, goalsFor: 2 });
     expect(standings[1]).toMatchObject({ points: 6, goalDifference: 1, goalsFor: 2 });
+  });
+});
+
+describe("Champions League and archive statistics", () => {
+  it("schedules every league fixture twice with home and away reversed", () => {
+    const field = teams(4);
+    const fixtures = generateDoubleRoundRobinFixtures(field);
+    expect(fixtures).toHaveLength(12);
+    expect(fixtures.filter((fixture) => fixture.leg === 1)).toHaveLength(6);
+    expect(fixtures.filter((fixture) => fixture.leg === 2)).toHaveLength(6);
+    for (const first of fixtures.filter((fixture) => fixture.leg === 1 && fixture.status !== "bye")) {
+      const second = fixtures.find((fixture) => fixture.id === `${first.id}-leg2`);
+      expect(second).toMatchObject({
+        leg: 2,
+        homeTeamId: first.awayTeamId,
+        awayTeamId: first.homeTeamId,
+        homeScore: null,
+        awayScore: null,
+      });
+    }
+  });
+
+  it("qualifies four teams from the aggregate table after both legs", () => {
+    const field = teams(4);
+    let state = createTournamentState(field, { type: "champions-league" });
+    expect(state.fixtures).toHaveLength(12);
+    for (const fixture of state.fixtures) {
+      const homeFavored = fixture.homeTeamId === "team-1";
+      const awayFavored = fixture.awayTeamId === "team-1";
+      state = recordMatchScore(state, fixture.id, homeFavored ? 2 : 0, awayFavored ? 2 : 0);
+    }
+    const qualifiers = selectQualifiers(state);
+    expect(qualifiers).toHaveLength(4);
+    expect(qualifiers[0].id).toBe("team-1");
+    const semifinals = generateKnockoutFixtures(qualifiers);
+    expect(semifinals.map((fixture) => [fixture.homeTeamId, fixture.awayTeamId])).toEqual([
+      ["team-1", "team-4"], ["team-2", "team-3"],
+    ]);
+    state = { ...state, fixtures: [...state.fixtures, ...semifinals] };
+    for (const fixture of semifinals) state = recordMatchScore(state, fixture.id, 1, 0);
+    const finalists = semifinals.map((fixture) => state.teams.find((team) => team.id === state.fixtures.find((item) => item.id === fixture.id)?.winnerTeamId)!).filter(Boolean);
+    const finalFixture = generateKnockoutFixtures(finalists).map((fixture) => ({ ...fixture, round: 2, id: "knockout-r2-m1" }))[0];
+    state = { ...state, fixtures: [...state.fixtures, finalFixture] };
+    state = recordMatchScore(state, finalFixture.id, 2, 0);
+    expect(getTournamentChampion(state)?.id).toBe("team-1");
+  });
+
+  it("counts a legacy table-only champion and excludes penalty shootout goals", () => {
+    const legacyLeague = createTournamentState(teams(3), {
+      type: "league",
+      progression: { type: "none" },
+    });
+    let completedLeague = legacyLeague;
+    for (const fixture of completedLeague.fixtures) {
+      expect(fixture.leg).toBeUndefined();
+      completedLeague = recordMatchScore(completedLeague, fixture.id,
+        fixture.homeTeamId === "team-1" ? 2 : 0,
+        fixture.awayTeamId === "team-1" ? 2 : 0);
+    }
+    expect(getTournamentChampion(completedLeague)?.id).toBe("team-1");
+
+    let final = createTournamentState(teams(2), { type: "direct-knockout" });
+    final = recordMatchScore(final, final.fixtures[0].id, 1, 1, { home: 5, away: 4 });
+    expect(getTournamentChampion(final)?.id).toBe("team-1");
+    const stats = computeArchiveTeamStats([completedLeague, final]);
+    expect(stats.find((row) => row.teamName === "Team 1")).toMatchObject({
+      appearances: 2,
+      championships: 2,
+      goalsFor: 5,
+      played: 3,
+    });
   });
 });
