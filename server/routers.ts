@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { z } from "zod";
-import { createTournamentState, type TournamentFormat, type TournamentState } from "../shared/tournament";
+import { canonicalizeTeamName, createTournamentState, type TournamentFormat, type TournamentState } from "../shared/tournament";
 import { getTournamentById, insertTournament, listTournaments, listTrashedTournaments, restoreTournament, saveTournamentState, softDeleteTournament, TournamentVersionConflictError } from "./db";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -129,7 +129,8 @@ export const appRouter = router({
       const id = nanoid(12);
       let state: TournamentState;
       try {
-        state = createTournamentState(input.teams, input.format as TournamentFormat, { id, name: input.name.trim() });
+        const canonicalTeams = input.teams.map((team) => ({ ...team, name: canonicalizeTeamName(team.name) }));
+        state = createTournamentState(canonicalTeams, input.format as TournamentFormat, { id, name: input.name.trim() });
       } catch (error) {
         throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Invalid tournament setup." });
       }

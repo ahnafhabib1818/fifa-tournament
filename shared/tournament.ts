@@ -3,6 +3,29 @@ export interface Team {
   name: string;
 }
 
+const normalizeTeamNameKey = (name: string): string =>
+  name.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+const teamNameAliases = new Map<string, string>([
+  ["barcelonamdhafizulislam", "Barcelona"],
+  ["realmadrid1", "Real Madrid"],
+  ["realmadrid2", "Real Madrid"],
+  ["parissaintgermain", "Liverpool"],
+  ["parissaintgermainahnafhabib", "Liverpool"],
+  ["parissaintgiant", "Liverpool"],
+]);
+
+/** Resolves known historical/player-specific spellings to their canonical team. */
+export function canonicalizeTeamName(name: string): string {
+  const trimmed = name.trim();
+  return teamNameAliases.get(normalizeTeamNameKey(trimmed)) ?? trimmed;
+}
+
+/** A punctuation- and case-insensitive key for duplicate team detection. */
+export function teamNameIdentityKey(name: string): string {
+  return normalizeTeamNameKey(canonicalizeTeamName(name));
+}
+
 export type LeagueProgression =
   | { type: "none" }
   | { type: "top-2-final" }
@@ -85,10 +108,15 @@ export interface PenaltyScore {
 const assertTeams = (teams: Team[]): void => {
   if (!teams.length) throw new Error("A tournament needs at least one team.");
   const ids = new Set<string>();
+  const names = new Set<string>();
   for (const team of teams) {
     if (!team.id || !team.name) throw new Error("Each team needs a non-empty ID and name.");
     if (ids.has(team.id)) throw new Error(`Duplicate team ID: ${team.id}`);
     ids.add(team.id);
+    const nameKey = teamNameIdentityKey(team.name);
+    if (!nameKey) throw new Error("Each team needs a valid non-empty name.");
+    if (names.has(nameKey)) throw new Error(`Duplicate team name: ${team.name}. Team aliases count as the same team.`);
+    names.add(nameKey);
   }
 };
 
@@ -219,9 +247,10 @@ export function createTournamentState(
   format: TournamentFormat,
   options: { id?: string; name?: string } = {}
 ): TournamentState {
-  assertTeams(teams);
+  const canonicalTeams = teams.map((team) => ({ ...team, name: canonicalizeTeamName(team.name) }));
+  assertTeams(canonicalTeams);
   const selectedFormat: TournamentFormat = structuredClone(format);
-  const copiedTeams = teams.map((team) => ({ ...team }));
+  const copiedTeams = canonicalTeams.map((team) => ({ ...team }));
   let groups: TournamentGroup[] = [];
   let fixtures: Fixture[] = [];
 

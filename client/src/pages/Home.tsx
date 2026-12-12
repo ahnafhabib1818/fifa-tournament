@@ -3,12 +3,12 @@ import { ArrowDownRight, ArrowRight, BarChart3, CalendarDays, Check, ChevronDown
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { computeArchiveTeamStats, type ArchiveTeamStats, type LeagueProgression, type TournamentFormat } from "../../../shared/tournament";
+import { canonicalizeTeamName, computeArchiveTeamStats, teamNameIdentityKey, type ArchiveTeamStats, type LeagueProgression, type TournamentFormat } from "../../../shared/tournament";
 
 const clubOptions = [
   "Real Madrid", "Barcelona", "Manchester City", "Liverpool", "Arsenal", "Chelsea",
   "Manchester United", "Tottenham Hotspur", "Bayern Munich", "Borussia Dortmund",
-  "Paris Saint-Germain", "Inter Milan", "AC Milan", "Juventus", "Napoli",
+  "Inter Milan", "AC Milan", "Juventus", "Napoli",
   "Atletico Madrid", "Boca Juniors", "Al Hilal", "Brazil", "Argentina",
 ];
 
@@ -198,10 +198,10 @@ function CreateTournamentModal({ onClose, onCreated }: { onClose: () => void; on
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
-    const cleanNames = names.slice(0, teamCount).map((value) => value.trim());
+    const cleanNames = names.slice(0, teamCount).map(canonicalizeTeamName);
     if (!name.trim()) return setFormError("টুর্নামেন্টের একটা নাম দাও।");
     if (cleanNames.some((teamName) => !teamName)) return setFormError("প্রতিটি দলের নাম বেছে নাও বা লিখে দাও।");
-    if (new Set(cleanNames.map((teamName) => teamName.toLocaleLowerCase())).size !== cleanNames.length) return setFormError("একই দলের নাম একাধিকবার আছে—নামগুলো আলাদা করো।");
+    if (new Set(cleanNames.map(teamNameIdentityKey)).size !== cleanNames.length) return setFormError("একই দল বা তার alias একাধিকবার আছে—প্রতিটি দল শুধু একবার নাও।");
     if (!formatType) return setFormError("টুর্নামেন্টের ফরম্যাট বেছে নাও।");
     if (formatType === "league" && progressionType === null) return setFormError("লিগের পরে কী হবে, সেটি বেছে নাও।");
     if (formatType === "league" && progressionType === "top-4-semifinal" && teamCount < 4) return setFormError("শীর্ষ ৪ সেমিফাইনালের জন্য অন্তত ৪টি দল লাগবে।");
