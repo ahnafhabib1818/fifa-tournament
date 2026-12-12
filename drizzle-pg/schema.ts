@@ -24,6 +24,7 @@ export const tournaments = pgTable("tournaments", {
   status: varchar("status", { length: 24 }).default("active").notNull(),
   state: jsonb("state").$type<TournamentState>().notNull(),
   version: integer("version").default(0).notNull(),
+  deletedAt: timestamp("deletedAt", { withTimezone: true }),
   createdAt: timestamp("createdAt", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { withTimezone: true }).defaultNow().notNull(),
 });

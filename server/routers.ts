@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { createTournamentState, type TournamentFormat, type TournamentState } from "../shared/tournament";
-import { getTournamentById, insertTournament, listTournaments, saveTournamentState, TournamentVersionConflictError } from "./db";
+import { getTournamentById, insertTournament, listTournaments, listTrashedTournaments, restoreTournament, saveTournamentState, softDeleteTournament, TournamentVersionConflictError } from "./db";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -17,6 +17,7 @@ const progressionSchema = z.discriminatedUnion("type", [
 
 const formatSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("league"), progression: progressionSchema }),
+  z.object({ type: z.literal("champions-league") }),
   z.object({
     type: z.literal("groups"),
     groupCount: z.number().int().min(2).max(32),
@@ -30,6 +31,7 @@ const fixtureSchema = z.object({
   id: z.string().min(1).max(120),
   stage: z.enum(["league", "group", "knockout"]),
   round: z.number().int().min(1).max(64),
+  leg: z.union([z.literal(1), z.literal(2)]).optional(),
   groupId: z.string().max(80).optional(),
   homeTeamId: z.string().max(80).nullable(),
   awayTeamId: z.string().max(80).nullable(),
@@ -106,9 +108,18 @@ export const appRouter = router({
   }),
   tournament: router({
     list: publicProcedure.query(async () => listTournaments()),
+    trash: publicProcedure.query(async () => listTrashedTournaments()),
     get: publicProcedure.input(z.object({ id: z.string().min(1).max(36) })).query(async ({ input }) => {
       const record = await getTournamentById(input.id);
-      return record ?? null;
+      return record && !record.deletedAt ? record : null;
+    }),
+    delete: publicProcedure.input(z.object({ id: z.string().min(1).max(36) })).mutation(async ({ input }) => {
+      await softDeleteTournament(input.id);
+      return { success: true } as const;
+    }),
+    restore: publicProcedure.input(z.object({ id: z.string().min(1).max(36) })).mutation(async ({ input }) => {
+      await restoreTournament(input.id);
+      return { success: true } as const;
     }),
     create: publicProcedure.input(z.object({
       name: z.string().trim().min(1).max(120),
@@ -137,6 +148,7 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const existing = await getTournamentById(input.id);
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "টুর্নামেন্টটি পাওয়া যায়নি।" });
+      if (existing.deletedAt) throw new TRPCError({ code: "NOT_FOUND", message: "টুর্নামেন্টটি Trash-এ আছে—আগে ফিরিয়ে আনো।" });
       if (existing.version !== input.version) throw new TRPCError({ code: "CONFLICT", message: "অন্য কেউ নতুন ফল সেভ করেছে—সর্বশেষ তথ্য আনা হচ্ছে, আবার চেষ্টা করো।" });
       if (input.state.id !== input.id) throw new TRPCError({ code: "BAD_REQUEST", message: "Tournament ID mismatch." });
       const state = normalizeState(input.state as TournamentState, input.id);
