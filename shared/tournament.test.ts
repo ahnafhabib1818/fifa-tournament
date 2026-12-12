@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canonicalizeTeamName,
   computeArchiveTeamStats,
   computeStandings,
   createTournamentState,
@@ -28,6 +29,29 @@ const playedPairs = (teamList: Team[], fixtures: ReturnType<typeof generateRound
   expect(pairs).toHaveLength(expected.size);
   expect(new Set(pairs)).toEqual(expected);
 };
+
+describe("team-name aliases", () => {
+  it("canonicalizes the approved historical aliases", () => {
+    expect(canonicalizeTeamName(" Barcelona(Md. Hafizul Islam) ")).toBe("Barcelona");
+    expect(canonicalizeTeamName("realmadrid 1")).toBe("Real Madrid");
+    expect(canonicalizeTeamName("Real Madrid 2")).toBe("Real Madrid");
+    expect(canonicalizeTeamName("Paris Saint-Germain( Ahnaf Habib)")).toBe("Liverpool");
+    expect(canonicalizeTeamName("Paris Saint Giant")).toBe("Liverpool");
+  });
+
+  it("stores a new team using its canonical name and rejects duplicate aliases", () => {
+    const state = createTournamentState([
+      { id: "team-1", name: "Paris Saint-Germain" },
+      { id: "team-2", name: "Arsenal" },
+    ], { type: "direct-knockout" });
+    expect(state.teams[0].name).toBe("Liverpool");
+
+    expect(() => createTournamentState([
+      { id: "team-1", name: "Real Madrid" },
+      { id: "team-2", name: "Real Madrid 2" },
+    ], { type: "direct-knockout" })).toThrow(/Duplicate team name/);
+  });
+});
 
 describe("round-robin fixtures", () => {
   it("schedules each pair exactly once for an even field", () => {
