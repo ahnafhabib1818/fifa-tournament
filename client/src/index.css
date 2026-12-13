@@ -88,21 +88,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero-meta { position: absolute; right: 28px; bottom: 15px; left: 54px; display: flex; justify-content: space-between; color: #91aa99; font-family: "Inter",sans-serif; font-size: 8px; font-weight: 700; letter-spacing: .12em; }
 .hero-meta span:last-child { display: none; }
 
-.app-download-banner { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 16px; overflow: hidden; margin-top: 16px; padding: 17px 22px; border: 1px solid #dbe8cc; border-radius: 14px; background: radial-gradient(circle at 2% 50%,rgba(201,243,108,.26),transparent 28%), linear-gradient(112deg,#eff7e7,#fff 65%,#edf6e2); box-shadow: 0 7px 22px rgba(18,60,46,.06); }
-.app-download-banner::after { position: absolute; top: -74px; right: 175px; width: 170px; height: 170px; border-radius: 50%; background: rgba(201,243,108,.13); content: ""; pointer-events: none; }
-.app-download-icon { position: relative; z-index: 1; display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid rgba(201,243,108,.45); border-radius: 15px; background: var(--pitch); color: var(--lime); box-shadow: 0 5px 14px rgba(18,60,46,.14); }
+.app-download-banner { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 16px; overflow: hidden; margin-top: 16px; padding: 17px 22px; border: 1px solid rgba(230,104,107,.48); border-radius: 14px; background: radial-gradient(circle at 4% 95%,rgba(196,39,58,.22),transparent 27%), radial-gradient(circle at 100% 0,rgba(196,39,58,.2),transparent 31%), linear-gradient(110deg,#103b29,#155438 62%,#0d3a28); box-shadow: 0 10px 28px rgba(10,40,29,.18); }
+.app-download-banner::after { position: absolute; top: -74px; right: 175px; width: 170px; height: 170px; border-radius: 50%; background: rgba(211,45,61,.17); content: ""; pointer-events: none; }
+.app-download-icon { position: relative; z-index: 1; display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid rgba(242,153,155,.48); border-radius: 15px; background: #8d1d2e; color: #fff3e8; box-shadow: 0 5px 14px rgba(10,24,17,.2); }
 .app-download-copy, .app-download-actions { position: relative; z-index: 1; }
-.app-download-kicker { display: flex; align-items: center; gap: 7px; color: #688747; font-family: "Inter",sans-serif; font-size: 8px; font-weight: 900; letter-spacing: .15em; }
-.app-download-pulse { width: 7px; height: 7px; border-radius: 50%; background: #80bd3f; box-shadow: 0 0 0 3px rgba(128,189,63,.14); }
-.app-download-copy h2 { margin: 5px 0 3px; color: var(--pitch); font-size: 17px; font-weight: 900; letter-spacing: -.035em; }
-.app-download-copy p { margin: 0; color: #758379; font-size: 10px; line-height: 1.6; }
+.app-download-kicker { display: flex; align-items: center; gap: 7px; color: #ff9b9d; font-family: "Inter",sans-serif; font-size: 8px; font-weight: 900; letter-spacing: .15em; }
+.app-download-pulse { width: 7px; height: 7px; border-radius: 50%; background: #ef5363; box-shadow: 0 0 0 3px rgba(239,83,99,.2); }
+.app-download-copy h2 { margin: 5px 0 3px; color: #fff8ef; font-size: 17px; font-weight: 900; letter-spacing: -.035em; }
+.app-download-copy p { margin: 0; color: #d4e4d8; font-size: 10px; line-height: 1.6; }
 .app-download-actions { width: 218px; }
-.app-download-button { width: 100%; min-height: 48px; justify-content: flex-start; gap: 10px; padding: 6px 13px; text-align: left; white-space: nowrap; }
+.app-download-button { width: 100%; min-height: 48px; justify-content: flex-start; gap: 10px; padding: 6px 13px; border: 1px solid #ed6874; background: #b82037; color: #fff; box-shadow: 0 6px 17px rgba(94,10,29,.3); text-align: left; white-space: nowrap; }
+.app-download-button:hover:not(:disabled) { transform: translateY(-1px); border-color: #ff9aa1; background: #d02d45; box-shadow: 0 8px 20px rgba(94,10,29,.36); }
 .app-download-button > span:nth-child(2) { display: grid; gap: 2px; }
 .app-download-button strong { font-size: 10px; font-weight: 850; }
-.app-download-button small { color: #c5d9cb; font-size: 8px; font-weight: 600; }
-.app-download-button > svg:last-child { margin-left: auto; color: var(--lime); }
-.app-download-note { display: block; margin: 6px 2px 0; color: #849087; font-size: 8px; text-align: right; }
+.app-download-button small { color: #ffe1e2; font-size: 8px; font-weight: 600; }
+.app-download-button > svg:last-child { margin-left: auto; color: #fff0e7; }
+.app-download-note { display: block; margin: 6px 2px 0; color: #c6d7cc; font-size: 8px; text-align: right; }
 
 .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin: 18px 0 52px; }
 .stat-card { position: relative; display: grid; grid-template-columns: 40px 1fr; column-gap: 13px; min-height: 89px; padding: 15px 18px; border: 1px solid #e7ebe4; border-radius: 12px; background: #fff; }
