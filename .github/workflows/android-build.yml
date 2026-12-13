@@ -41,12 +41,24 @@ jobs:
           cache: gradle
           cache-dependency-path: android/gradle/wrapper/gradle-wrapper.properties
 
-      - name: Verify preinstalled Android SDK 36
+      - name: Verify preinstalled Android SDK 37
         shell: bash
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME}"
-          test -f "${ANDROID_HOME}/platforms/android-36/android.jar"
-          test -d "${ANDROID_HOME}/build-tools/36.0.0"
+          platforms="${ANDROID_HOME}/platforms"
+          if [[ ! -f "${platforms}/android-37/android.jar" ]]; then
+            if [[ -f "${platforms}/android-37.2/android.jar" ]]; then
+              ln -s android-37.2 "${platforms}/android-37"
+            elif [[ -f "${platforms}/android-37.0/android.jar" ]]; then
+              ln -s android-37.0 "${platforms}/android-37"
+            else
+              echo "::error::Preinstalled Android API 37 platform not found."
+              ls -la "${platforms}"
+              exit 1
+            fi
+          fi
+          test -f "${platforms}/android-37/android.jar"
+          test -d "${ANDROID_HOME}/build-tools/37.0.0"
 
       - name: Install JavaScript dependencies
         run: pnpm install --frozen-lockfile
