@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { canonicalizeTeamName, computeArchiveTeamStats, teamNameIdentityKey, type ArchiveTeamStats, type LeagueProgression, type TournamentFormat } from "../../../shared/tournament";
 import TeamBadge from "@/components/TeamBadge";
+import { Download, Smartphone } from "lucide-react";
+
+const ANDROID_APP_DOWNLOAD_URL = "https://github.com/ahnafhabib1818/fifa-tournament/releases/download/android-beta-latest/Kickoff-Android.apk";
 
 const clubOptions = [
   "Real Madrid", "Barcelona", "Manchester City", "Liverpool", "Arsenal", "Chelsea",
@@ -82,6 +85,23 @@ export default function Home() {
               <div className="hero-bottom-note"><span>THE NEXT LEGEND</span><ArrowDownRight size={14} /></div>
             </div>
             <div className="hero-meta"><span>01 / YOUR TOURNAMENT HUB</span><span>PLAY · TRACK · REMEMBER</span></div>
+          </section>
+
+          <section className="app-download-banner" aria-label="Android app ডাউনলোড">
+            <div className="app-download-icon"><Smartphone size={24} aria-hidden="true" /></div>
+            <div className="app-download-copy">
+              <div className="app-download-kicker"><span className="app-download-pulse" /> ANDROID APP · BETA</div>
+              <h2>Kickoff এখন তোমার ফোনে!</h2>
+              <p>বন্ধুদের টুর্নামেন্ট, স্কোর আর আর্কাইভ—সব হাতের কাছে।</p>
+            </div>
+            <div className="app-download-actions">
+              <a className="button button-green app-download-button" href={ANDROID_APP_DOWNLOAD_URL} aria-label="Kickoff Android Beta APK ডাউনলোড">
+                <Download size={17} aria-hidden="true" />
+                <span><strong>Android app ডাউনলোড</strong><small>APK ফাইল · সরাসরি ইনস্টল</small></span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+              <span className="app-download-note">Beta/Test build · Play Store-এ নেই</span>
+            </div>
           </section>
 
           <section className="stats-row" aria-label="টুর্নামেন্ট সারাংশ">

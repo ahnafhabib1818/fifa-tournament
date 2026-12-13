@@ -88,6 +88,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero-meta { position: absolute; right: 28px; bottom: 15px; left: 54px; display: flex; justify-content: space-between; color: #91aa99; font-family: "Inter",sans-serif; font-size: 8px; font-weight: 700; letter-spacing: .12em; }
 .hero-meta span:last-child { display: none; }
 
+.app-download-banner { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 16px; overflow: hidden; margin-top: 16px; padding: 17px 22px; border: 1px solid #dbe8cc; border-radius: 14px; background: radial-gradient(circle at 2% 50%,rgba(201,243,108,.26),transparent 28%), linear-gradient(112deg,#eff7e7,#fff 65%,#edf6e2); box-shadow: 0 7px 22px rgba(18,60,46,.06); }
+.app-download-banner::after { position: absolute; top: -74px; right: 175px; width: 170px; height: 170px; border-radius: 50%; background: rgba(201,243,108,.13); content: ""; pointer-events: none; }
+.app-download-icon { position: relative; z-index: 1; display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid rgba(201,243,108,.45); border-radius: 15px; background: var(--pitch); color: var(--lime); box-shadow: 0 5px 14px rgba(18,60,46,.14); }
+.app-download-copy, .app-download-actions { position: relative; z-index: 1; }
+.app-download-kicker { display: flex; align-items: center; gap: 7px; color: #688747; font-family: "Inter",sans-serif; font-size: 8px; font-weight: 900; letter-spacing: .15em; }
+.app-download-pulse { width: 7px; height: 7px; border-radius: 50%; background: #80bd3f; box-shadow: 0 0 0 3px rgba(128,189,63,.14); }
+.app-download-copy h2 { margin: 5px 0 3px; color: var(--pitch); font-size: 17px; font-weight: 900; letter-spacing: -.035em; }
+.app-download-copy p { margin: 0; color: #758379; font-size: 10px; line-height: 1.6; }
+.app-download-actions { width: 218px; }
+.app-download-button { width: 100%; min-height: 48px; justify-content: flex-start; gap: 10px; padding: 6px 13px; text-align: left; white-space: nowrap; }
+.app-download-button > span:nth-child(2) { display: grid; gap: 2px; }
+.app-download-button strong { font-size: 10px; font-weight: 850; }
+.app-download-button small { color: #c5d9cb; font-size: 8px; font-weight: 600; }
+.app-download-button > svg:last-child { margin-left: auto; color: var(--lime); }
+.app-download-note { display: block; margin: 6px 2px 0; color: #849087; font-size: 8px; text-align: right; }
+
 .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin: 18px 0 52px; }
 .stat-card { position: relative; display: grid; grid-template-columns: 40px 1fr; column-gap: 13px; min-height: 89px; padding: 15px 18px; border: 1px solid #e7ebe4; border-radius: 12px; background: #fff; }
 .stat-icon { display: grid; width: 38px; height: 38px; grid-row: span 2; place-items: center; border-radius: 10px; background: #f0f6e8; color: #5b8a3f; }
@@ -341,6 +357,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .hero-stamp small { display: none; }
   .field-half-line { width: 59px; height: 59px; }
   .hero-meta { right: auto; bottom: 14px; left: 23px; font-size: 7px; }
+  .app-download-banner { grid-template-columns: 44px minmax(0,1fr); gap: 12px; margin-top: 12px; padding: 15px; }
+  .app-download-icon { width: 44px; height: 44px; border-radius: 13px; }
+  .app-download-copy h2 { font-size: 16px; }
+  .app-download-copy p { font-size: 10px; }
+  .app-download-actions { display: grid; grid-column: 1 / -1; width: 100%; gap: 6px; }
+  .app-download-button { min-height: 46px; }
+  .app-download-note { margin: 0 2px; text-align: left; }
   .stats-row { gap: 7px; margin: 11px 0 36px; }
   .stat-card { grid-template-columns: 1fr; min-height: 96px; gap: 5px; padding: 10px; }
   .stat-icon { width: 28px; height: 28px; grid-row: auto; }
@@ -410,6 +433,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .hero-copy { padding-right: 18px; padding-left: 19px; }
   .hero-copy h1 { font-size: 34px; }
   .hero-field { width: 68%; }
+  .app-download-banner { gap: 10px; padding: 13px; }
+  .app-download-copy h2 { font-size: 15px; }
   .stat-card { padding: 8px; }
   .section-heading .button { font-size: 0; gap: 4px; }
   .section-heading .button svg { width: 16px; }
