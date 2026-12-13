@@ -4,11 +4,30 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
+import { App as CapacitorApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
 
 const queryClient = new QueryClient();
+
+const isAndroidApp = Capacitor.getPlatform() === "android";
+const nativeApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
+if (isAndroidApp && !nativeApiBaseUrl) {
+  throw new Error("VITE_API_BASE_URL must be configured for the Android app build.");
+}
+const trpcUrl = isAndroidApp ? `${nativeApiBaseUrl}/api/trpc` : "/api/trpc";
+
+if (isAndroidApp) {
+  void CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+    if (canGoBack) {
+      window.history.back();
+      return;
+    }
+    void CapacitorApp.exitApp();
+  });
+}
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;
@@ -40,7 +59,7 @@ queryClient.getMutationCache().subscribe(event => {
 const trpcClient = trpc.createClient({
   links: [
     httpBatchLink({
-      url: "/api/trpc",
+      url: trpcUrl,
       transformer: superjson,
       headers() {
         // Preview auto-login fallback: when the browser blocks iframe cookies
