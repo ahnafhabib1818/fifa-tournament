@@ -66,6 +66,9 @@ jobs:
       - name: Build web bundle and sync Capacitor Android project
         run: pnpm build:android
 
+      - name: Generate Android splash variants without cropping
+        run: node scripts/generate-android-splashes.cjs
+
       - name: Assemble debug APK
         working-directory: android
         shell: bash
