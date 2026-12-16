@@ -466,6 +466,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .stats-table-card .standings-heading > svg { color: #81a74d; }
 .stats-table-card .standings-table .table-team { min-width: 105px; }
 .stats-note { margin: 0; padding: 0 18px 17px; color: #87938a; font-size: 10px; }
+.field-hint { display: block; margin-top: 5px; color: #91a095; font-size: 9px; font-weight: 500; }
+.danger-panel { margin: 15px 0 0; padding: 18px; border: 1px solid #e5eadf; border-radius: 12px; background: linear-gradient(135deg,#fbfdf8,#f3f8ed); }
+.danger-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
+.danger-heading h2 { display: flex; align-items: center; gap: 8px; margin: 7px 0 5px; color: #294638; font-size: 18px; }
+.danger-heading h2 svg { color: #e07b39; }
+.danger-heading p { max-width: 570px; margin: 0; color: #829184; font-size: 10px; line-height: 1.55; }
+.danger-pulse { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #dce8d1; border-radius: 999px; color: #5f8245; font-family: "Inter",sans-serif; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+.danger-list { display: grid; gap: 8px; }
+.danger-row { display: grid; grid-template-columns: 26px 32px minmax(0,1fr) 58px; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid #e4ebdf; border-radius: 9px; background: rgba(255,255,255,.82); }
+.danger-rank { color: #a1afa2; font-family: "Inter",sans-serif; font-size: 9px; font-weight: 700; }
+.danger-crest { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; background: #e7f2d7; color: #466d39; font-size: 13px; font-weight: 900; }
+.danger-team-copy { min-width: 0; }
+.danger-team-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.danger-team-title strong { overflow: hidden; color: #2f5039; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.danger-level { flex: 0 0 auto; padding: 3px 5px; border-radius: 4px; font-family: "Inter",sans-serif; font-size: 7px; font-weight: 800; letter-spacing: .04em; }
+.danger-very-dangerous { background: #ffe3d8; color: #b5512e; }
+.danger-dangerous { background: #fff0d0; color: #a16b19; }
+.danger-in-form { background: #e8f2db; color: #5b813d; }
+.danger-building-form { background: #edf0ed; color: #758278; }
+.danger-reasons { display: block; overflow: hidden; margin-top: 3px; color: #8a978c; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.danger-bar { height: 4px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: #e8eee4; }
+.danger-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#a8d26d,#e07b39); }
+.danger-score { display: grid; justify-items: end; gap: 1px; }
+.danger-score strong { color: #df7133; font-family: "Inter",sans-serif; font-size: 20px; line-height: 1; }
+.danger-score span { color: #a0aba1; font-family: "Inter",sans-serif; font-size: 7px; }
+.danger-empty { display: flex; align-items: center; gap: 9px; padding: 12px; border: 1px dashed #d9e4d3; border-radius: 8px; color: #839184; font-size: 10px; }
+.danger-empty svg { flex: 0 0 auto; color: #9bbb73; }
 .archive-heading-actions { display: flex; align-items: center; gap: 8px; }
 .archive-toolbar { display: flex; gap: 10px; margin: -3px 0 14px; }
 .archive-search { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; height: 40px; padding: 0 11px; border: 1px solid #e1e7de; border-radius: 8px; background: #fff; color: #849287; }
@@ -490,6 +517,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .trash-item { align-items: flex-start; }
   .trash-item .button { min-height: 35px; padding: 0 9px; white-space: nowrap; }
   .detail-actions { align-items: flex-end; flex-direction: column; }
+  .danger-panel { padding: 13px 11px; }
+  .danger-heading { gap: 8px; }
+  .danger-heading h2 { font-size: 15px; }
+  .danger-heading p { font-size: 9px; }
+  .danger-pulse { padding: 5px 6px; font-size: 7px; }
+  .danger-row { grid-template-columns: 20px 29px minmax(0,1fr) 43px; gap: 7px; padding: 8px; }
+  .danger-crest { width: 27px; height: 27px; font-size: 11px; }
+  .danger-team-title { gap: 5px; }
+  .danger-level { font-size: 6px; }
+  .danger-team-title strong { font-size: 10px; }
+  .danger-reasons { font-size: 8px; }
+  .danger-score strong { font-size: 16px; }
 }
 
 /* Team crests, stronger match results, and compact archive badges */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canonicalizeTeamName,
+  computeDangerousTeams,
   computeArchiveTeamStats,
   computeStandings,
   createTournamentState,
@@ -80,6 +81,23 @@ describe("round-robin fixtures", () => {
     expect(fixtures.filter((fixture) => fixture.status === "bye")).toHaveLength(5);
     expect(new Set(fixtures.map((fixture) => fixture.round))).toHaveProperty("size", 5);
     playedPairs(field, fixtures);
+  });
+});
+
+describe("current danger detector", () => {
+  it("ranks a high-scoring unbeaten team and explains the signals", () => {
+    let state = createTournamentState(teams(4), { type: "league", progression: { type: "none" } });
+    for (const fixture of state.fixtures) {
+      const teamOneInvolved = fixture.homeTeamId === "team-1" || fixture.awayTeamId === "team-1";
+      state = recordMatchScore(state, fixture.id, teamOneInvolved && fixture.homeTeamId === "team-1" ? 4 : 0, teamOneInvolved && fixture.awayTeamId === "team-1" ? 4 : 1);
+    }
+    const [top] = computeDangerousTeams(state);
+    expect(top.teamId).toBe("team-1");
+    expect(top.wins).toBe(3);
+    expect(top.goalsFor).toBe(12);
+    expect(top.winStreak).toBe(3);
+    expect(top.score).toBeGreaterThan(65);
+    expect(top.reasons.join(" ")).toMatch(/win rate|goals per match|win streak/);
   });
 });
 
