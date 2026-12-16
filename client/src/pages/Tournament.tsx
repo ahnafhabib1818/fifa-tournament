@@ -4,12 +4,14 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import {
+  computeDangerousTeams,
   computeStandings,
   generateKnockoutFixtures,
   getTournamentChampion,
   recordMatchScore,
   selectQualifiers,
   type Fixture,
+  type DangerousTeamInsight,
   type Standing,
   type Team,
   type TournamentState,
@@ -170,6 +172,8 @@ export default function TournamentPage({ id }: { id: string }) {
 
         {champion && <section className="champion-banner"><div className="champion-cup"><Trophy size={24} /></div><div><span>TOURNAMENT CHAMPION</span><strong>{champion.name}</strong></div><div className="champion-stars">★ ★ ★</div></section>}
 
+        <DangerousTeamsPanel state={state} />
+
         <section className="detail-section" id="fixtures">
           <div className="detail-heading"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> YOUR MATCHDAY</div><h2>টুর্নামেন্ট বোর্ড</h2></div><div className="detail-actions"><span className="autosave-note"><Shield size={15} /> প্রতিটি স্কোর সেভ হয়</span><button className="button button-outline" disabled={trashTournament.isPending} onClick={() => { if (window.confirm("এই টুর্নামেন্টটি Trash-এ সরাব? এর সব score ও পুরোনো data রাখা হবে, আর Trash থেকে ফিরিয়ে আনা যাবে।")) trashTournament.mutate({ id }); }}><Trash2 size={15} /> Trash-এ সরাও</button></div></div>
           <div className="detail-tabs" role="tablist" aria-label="টুর্নামেন্ট ভিউ">
@@ -261,6 +265,20 @@ function MatchCard({ fixture, teams, availableTeams, saving, onSave, onEdit, kno
 
 function StandingsTable({ title, standings }: { title: string; standings: Standing[] }) {
   return <section className="standings-card"><div className="standings-heading"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> LEAGUE TABLE</div><h3>{title}</h3></div><span className="points-key">জয় ৩ · ড্র ১ · হার ০</span></div><div className="table-scroll"><table className="standings-table"><thead><tr><th>#</th><th>টিম</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th></tr></thead><tbody>{standings.map((standing, index) => <tr key={standing.teamId} className={index < 2 ? "qualify-row" : ""}><td><span className={`rank-number ${index === 0 ? "rank-first" : ""}`}>{String(index + 1).padStart(2, "0")}</span></td><td className="table-team"><span className="team-crest small-crest">{standing.teamName.slice(0, 1)}</span><strong>{standing.teamName}</strong>{index < 2 && <span className="qualify-mark" title="বর্তমানে যোগ্যতার জায়গায়">↑</span>}</td><td>{standing.played}</td><td>{standing.wins}</td><td>{standing.draws}</td><td>{standing.losses}</td><td>{standing.goalsFor}</td><td>{standing.goalsAgainst}</td><td className={standing.goalDifference > 0 ? "positive-gd" : ""}>{standing.goalDifference > 0 ? `+${standing.goalDifference}` : standing.goalDifference}</td><td><strong>{standing.points}</strong></td></tr>)}</tbody></table></div><div className="table-footnote"><span><i /> বর্তমানে কোয়ালিফাইং পজিশন</span><span>সমান পয়েন্টে: GD → GF → H2H</span></div></section>;
+}
+
+function DangerousTeamsPanel({ state }: { state: TournamentState }) {
+  const teams = computeDangerousTeams(state);
+  const hasMatches = teams.some((team) => team.matches > 0);
+  return <section className="danger-panel" aria-labelledby="danger-title">
+    <div className="danger-heading"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> LIVE FORM DETECTOR</div><h2 id="danger-title"><Sparkles size={20} /> এখনকার সবচেয়ে ভয়ংকর দল</h2><p>সর্বশেষ ৫টি ম্যাচের জয়, গোল, goal difference, win streak ও champion status দেখে score নিজে update হয়।</p></div><div className="danger-pulse"><span className="live-dot" /> AUTO</div></div>
+    {!hasMatches ? <div className="danger-empty"><Shield size={20} /><span>কমপক্ষে একটি match-এর score সেভ হলে current form দেখা যাবে। ৩টি ম্যাচের পর ranking আরও নির্ভরযোগ্য হবে।</span></div> : <div className="danger-list">{teams.map((team, index) => <DangerousTeamRow key={team.teamId} team={team} rank={index + 1} />)}</div>}
+  </section>;
+}
+
+function DangerousTeamRow({ team, rank }: { team: DangerousTeamInsight; rank: number }) {
+  const levelLabel = team.level === "very-dangerous" ? "VERY DANGEROUS" : team.level === "dangerous" ? "DANGEROUS" : team.level === "in-form" ? "IN FORM" : "BUILDING FORM";
+  return <div className="danger-row"><div className="danger-rank">{String(rank).padStart(2, "0")}</div><div className="danger-crest">{team.teamName.slice(0, 1)}</div><div className="danger-team-copy"><div className="danger-team-title"><strong>{team.teamName}</strong><span className={`danger-level danger-${team.level}`}>{levelLabel}</span></div><span className="danger-reasons">{team.reasons.join(" · ")}</span><div className="danger-bar"><i style={{ width: `${team.score}%` }} /></div></div><div className="danger-score"><strong>{team.score}</strong><span>/ 100</span></div></div>;
 }
 
 function BracketMatch({ fixture, teams }: { fixture: Fixture; teams: Map<string, Team> }) {

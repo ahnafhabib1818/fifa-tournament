@@ -92,6 +92,24 @@ export interface Standing {
   points: number;
 }
 
+export type DangerLevel = "very-dangerous" | "dangerous" | "in-form" | "building-form";
+
+export interface DangerousTeamInsight {
+  teamId: string;
+  teamName: string;
+  score: number;
+  level: DangerLevel;
+  matches: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  winStreak: number;
+  reasons: string[];
+}
+
 export interface ArchiveTeamStats {
   teamName: string;
   appearances: number;
@@ -107,6 +125,52 @@ export interface ArchiveTeamStats {
 export interface PenaltyScore {
   home: number;
   away: number;
+}
+
+/** Ranks teams by current tournament form; the latest five results matter most. */
+export function computeDangerousTeams(state: TournamentState, limit = 5): DangerousTeamInsight[] {
+  const completed = state.fixtures.filter((fixture) =>
+    fixture.status === "completed" && fixture.homeTeamId && fixture.awayTeamId &&
+    fixture.homeScore !== null && fixture.awayScore !== null
+  );
+  const championId = getTournamentChampion(state)?.id;
+  const insights = state.teams.map((team) => {
+    const matches = completed.flatMap((fixture) => {
+      if (fixture.homeTeamId !== team.id && fixture.awayTeamId !== team.id) return [];
+      const isHome = fixture.homeTeamId === team.id;
+      const goalsFor = isHome ? fixture.homeScore! : fixture.awayScore!;
+      const goalsAgainst = isHome ? fixture.awayScore! : fixture.homeScore!;
+      return [{ goalsFor, goalsAgainst, won: goalsFor > goalsAgainst, draw: goalsFor === goalsAgainst }];
+    }).slice(-5);
+    const weightFor = (index: number) => 0.65 + (0.35 * ((index + 1) / Math.max(matches.length, 1)));
+    const totalWeight = matches.reduce((sum, _match, index) => sum + weightFor(index), 0);
+    const winWeight = matches.reduce((sum, match, index) => sum + (match.won ? weightFor(index) : 0), 0);
+    const goalsFor = matches.reduce((sum, match) => sum + match.goalsFor, 0);
+    const goalsAgainst = matches.reduce((sum, match) => sum + match.goalsAgainst, 0);
+    const goalDifference = goalsFor - goalsAgainst;
+    let winStreak = 0;
+    for (let index = matches.length - 1; index >= 0 && matches[index].won; index -= 1) winStreak += 1;
+    const winRate = totalWeight ? winWeight / totalWeight : 0;
+    const goalsRate = matches.length ? goalsFor / matches.length : 0;
+    const goalDifferenceRate = matches.length ? goalDifference / matches.length : 0;
+    const rawScore = (winRate * 35) + (Math.min(goalsRate / 4, 1) * 25) +
+      (Math.max(0, Math.min(1, (goalDifferenceRate + 3) / 6)) * 20) +
+      (Math.min(winStreak, 5) / 5 * 15) + (championId === team.id ? 5 : 0);
+    const score = matches.length ? Math.round(Math.min(100, rawScore)) : 0;
+    const level: DangerLevel = matches.length < 3 ? "building-form" : score >= 80 ? "very-dangerous" : score >= 65 ? "dangerous" : "in-form";
+    const reasons: string[] = [];
+    if (winRate >= 0.7) reasons.push(`${Math.round(winRate * 100)}% recent win rate`);
+    if (goalsRate >= 2) reasons.push(`${goalsRate.toFixed(1)} goals per match`);
+    if (goalDifference > 0) reasons.push(`+${goalDifference} goal difference`);
+    if (winStreak >= 2) reasons.push(`${winStreak}-match win streak`);
+    if (championId === team.id) reasons.push("tournament champion");
+    if (!reasons.length && matches.length) reasons.push(`${matches.length} recent matches tracked`);
+    return { teamId: team.id, teamName: team.name, score, level, matches: matches.length,
+      wins: matches.filter((match) => match.won).length, draws: matches.filter((match) => match.draw).length,
+      losses: matches.filter((match) => !match.won && !match.draw).length, goalsFor, goalsAgainst,
+      goalDifference, winStreak, reasons };
+  });
+  return insights.sort((a, b) => b.score - a.score || b.goalsFor - a.goalsFor || b.wins - a.wins || a.teamName.localeCompare(b.teamName)).slice(0, limit);
 }
 
 const assertTeams = (teams: Team[]): void => {

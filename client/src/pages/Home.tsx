@@ -155,7 +155,7 @@ function ArchiveStatistics({ stats, loading }: { stats: ArchiveTeamStats[]; load
 }
 
 function CreateTournamentModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => `FIFA Tournament · ${new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date())}`);
   const [teamCount, setTeamCount] = useState(4);
   const [names, setNames] = useState(["", "", "", ""]);
   const [formatType, setFormatType] = useState<TournamentFormat["type"] | null>(null);
@@ -222,7 +222,7 @@ function CreateTournamentModal({ onClose, onCreated }: { onClose: () => void; on
     <section className="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
       <div className="modal-top"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> NEW MATCHDAY</div><h2 id="create-title">নতুন টুর্নামেন্ট</h2><p>তোমাদের নিয়মে সাজাও—ফরম্যাট তোমরাই ঠিক করবে।</p></div><button className="icon-button" onClick={onClose} aria-label="বন্ধ করো"><X size={20} /></button></div>
       <form onSubmit={submit} className="setup-form">
-        <label className="field-label">টুর্নামেন্টের নাম<input className="text-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="যেমন: শুক্রবারের FIFA কাপ" autoFocus /></label>
+        <label className="field-label">টুর্নামেন্টের নাম<input className="text-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="যেমন: FIFA Tournament · 17 Dec 2026" autoFocus /><span className="field-hint">আজকের তারিখ দিয়ে নাম তৈরি হয়েছে—প্রয়োজনে বদলে নিতে পারো।</span></label>
         <div className="field-row align-end"><label className="field-label team-count-field">কয়টি টিম খেলবে?<div className="stepper"><button type="button" onClick={() => changeCount(teamCount - 1)} aria-label="দলের সংখ্যা কমাও">−</button><input type="number" value={teamCount} min={2} max={32} onChange={(event) => changeCount(Number(event.target.value))} /><button type="button" onClick={() => changeCount(teamCount + 1)} aria-label="দলের সংখ্যা বাড়াও">+</button></div></label><span className="helper-copy">২ থেকে ৩২টি দল</span></div>
         <div className="team-input-heading"><span className="field-label">টিম সিলেক্ট করো বা নাম লেখো</span><span>{teamCount} টি নাম লাগবে</span></div>
         <datalist id="club-suggestions">{clubOptions.map((club) => <option value={club} key={club} />)}</datalist>
