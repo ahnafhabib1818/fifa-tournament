@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowDownRight, ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, CircleDot, CircleHelp, Clock3, House, Plus, RotateCcw, Search, Sparkles, Trash2, Trophy, Users, X } from "lucide-react";
+import { ArrowDownRight, ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, CircleDot, CircleHelp, Clock3, House, Plus, RotateCcw, Search, Shield, Sparkles, Trash2, Trophy, Users, X } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { canonicalizeTeamName, computeArchiveTeamStats, teamNameIdentityKey, type ArchiveTeamStats, type LeagueProgression, type TournamentFormat } from "../../../shared/tournament";
+import { canonicalizeTeamName, computeArchiveTeamStats, computeDangerousTeams, teamNameIdentityKey, type ArchiveTeamStats, type DangerousTeamInsight, type LeagueProgression, type TournamentFormat } from "../../../shared/tournament";
 import TeamBadge from "@/components/TeamBadge";
 import { Download, Smartphone } from "lucide-react";
 
@@ -45,6 +45,17 @@ export default function Home() {
   const activeCount = tournaments.data?.filter((item) => item.status !== "completed").length ?? 0;
   const teamTotal = useMemo(() => tournaments.data?.reduce((sum, item) => sum + item.state.teams.length, 0) ?? 0, [tournaments.data]);
   const archiveStats = useMemo(() => computeArchiveTeamStats((tournaments.data ?? []).map((item) => item.state)), [tournaments.data]);
+  const dangerousTeams = useMemo(() => {
+    const bestByTeam = new Map<string, DangerousTeamInsight>();
+    for (const tournament of tournaments.data ?? []) {
+      for (const insight of computeDangerousTeams(tournament.state, 5)) {
+        const key = teamNameIdentityKey(insight.teamName);
+        const previous = bestByTeam.get(key);
+        if (!previous || insight.score > previous.score) bestByTeam.set(key, insight);
+      }
+    }
+    return [...bestByTeam.values()].sort((a, b) => b.score - a.score || b.goalsFor - a.goalsFor).slice(0, 5);
+  }, [tournaments.data]);
   const filteredTournaments = useMemo(() => (tournaments.data ?? []).filter((item) => {
     const needle = archiveSearch.trim().toLocaleLowerCase();
     const matchesSearch = !needle || item.name.toLocaleLowerCase().includes(needle) || item.state.teams.some((team) => team.name.toLocaleLowerCase().includes(needle));
@@ -110,6 +121,11 @@ export default function Home() {
             <div className="stat-card"><div className="stat-icon"><Users size={17} /></div><div><span className="stat-label">দল খেলেছে</span><strong>{tournaments.isLoading ? "—" : String(teamTotal).padStart(2, "0")}</strong></div><span className="stat-foot">সব টুর্নামেন্ট মিলিয়ে</span></div>
           </section>
 
+          <section className="home-danger-section" aria-labelledby="home-danger-title">
+            <div className="section-heading"><div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> LIVE FORM DETECTOR</div><h2 id="home-danger-title"><Sparkles size={22} /> এখনকার সবচেয়ে ভয়ংকর দল</h2><p>সাম্প্রতিক tournament-এর score, জয়, গোল ও win streak দেখে ranking নিজে update হয়।</p></div><span className="danger-pulse"><span className="live-dot" /> AUTO</span></div>
+            {tournaments.isLoading ? <div className="loading-panel"><span className="spinner" /> current form হিসাব করা হচ্ছে…</div> : dangerousTeams.length === 0 || !dangerousTeams.some((team) => team.matches > 0) ? <div className="empty-panel danger-empty-home"><Shield size={20} /><div><strong>এখনও form data নেই</strong><span>কোনো tournament-এর match score সেভ হলে Dangerous Team ranking এখানে দেখা যাবে।</span></div></div> : <div className="home-danger-grid">{dangerousTeams.map((team, index) => <HomeDangerRow key={team.teamId + team.teamName} team={team} rank={index + 1} />)}</div>}
+          </section>
+
           <section className="archive-section statistics-section" id="stats">
             <div className="section-heading">
               <div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> ALL-TIME RECORDS</div><h2><BarChart3 size={22} /> পরিসংখ্যান</h2><p>আর্কাইভে থাকা পুরোনো ও নতুন ম্যাচ থেকেই হিসাব। পেনাল্টি শুটআউটের গোল বাদ।</p></div>
@@ -173,6 +189,11 @@ function ArchiveStatistics({ stats, loading }: { stats: ArchiveTeamStats[]; load
       {scorers.length === 0 ? <p className="stats-note">স্কোর সেভ হলে দলগুলোর গোল এখানে দেখাবে।</p> : <div className="table-scroll"><table className="standings-table"><thead><tr><th>#</th><th>দল</th><th>গোল</th><th>হজম</th><th>ম্যাচ</th><th>গড়</th></tr></thead><tbody>{scorers.map((team, index) => <tr key={team.teamName}><td>{String(index + 1).padStart(2, "0")}</td><td className="table-team"><TeamBadge teamName={team.teamName} size="sm" /><strong>{team.teamName}</strong></td><td><strong>{team.goalsFor}</strong></td><td>{team.goalsAgainst}</td><td>{team.played}</td><td>{average(team.goalsFor, team.played)}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
+}
+
+function HomeDangerRow({ team, rank }: { team: DangerousTeamInsight; rank: number }) {
+  const levelLabel = team.level === "very-dangerous" ? "VERY DANGEROUS" : team.level === "dangerous" ? "DANGEROUS" : team.level === "in-form" ? "IN FORM" : "BUILDING FORM";
+  return <div className="home-danger-row"><span className="home-danger-rank">{String(rank).padStart(2, "0")}</span><span className="danger-crest">{team.teamName.slice(0, 1)}</span><div className="danger-team-copy"><div className="danger-team-title"><strong>{team.teamName}</strong><span className={`danger-level danger-${team.level}`}>{levelLabel}</span></div><span className="danger-reasons">{team.reasons.join(" · ")}</span><div className="danger-bar"><i style={{ width: `${team.score}%` }} /></div></div><div className="danger-score"><strong>{team.score}</strong><span>/ 100</span></div></div>;
 }
 
 function CreateTournamentModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
