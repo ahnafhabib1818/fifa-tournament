@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleHelp, Flag, Medal, Pencil, Save, Shield, Sparkles, Trash2, Trophy, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleDot, CircleHelp, Flag, House, Medal, Pencil, Save, Shield, Sparkles, Trash2, Trophy, Users } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -159,9 +159,9 @@ export default function TournamentPage({ id }: { id: string }) {
   const progress = totalMatches ? Math.round((playedMatches / totalMatches) * 100) : 0;
 
   return <div className="app-shell">
-    <aside className="side-rail"><Link href="/" className="brand-mark" aria-label="Kickoff home"><span className="ball-mark">◉</span></Link><nav className="rail-nav"><Link className="rail-item" href="/" aria-label="আর্কাইভ"><span className="rail-icon">⌂</span></Link><a className="rail-item active" href="#fixtures" aria-label="ফিক্সচার"><Trophy size={18} /></a></nav><div className="rail-bottom"><span className="avatar-mini">F</span></div></aside>
+    <aside className="side-rail"><Link href="/" className="brand-mark" aria-label="Kickoff home"><CircleDot className="ball-mark" size={22} strokeWidth={1.7} /></Link><nav className="rail-nav" aria-label="টুর্নামেন্ট নেভিগেশন"><Link className="rail-item" href="/" aria-label="আর্কাইভ"><House size={18} /><span className="rail-label">কাপ</span></Link><a className="rail-item active" href="#fixtures" aria-label="ফিক্সচার"><Trophy size={18} /><span className="rail-label">ম্যাচ</span></a></nav><div className="rail-bottom"><span className="avatar-mini">F</span></div></aside>
     <main className="main-canvas">
-      <header className="topbar"><div className="wordmark"><span className="wordmark-ball">◉</span><span>KICKOFF<span className="wordmark-dot">.</span></span><span className="wordmark-tag">FRIENDS LEAGUE</span></div><div className="topbar-right"><span className="live-dot" /><span className="shared-label">শেয়ার্ড আর্কাইভ</span><button className="avatar-button" title="বন্ধুদের টুর্নামেন্ট">F</button></div></header>
+      <header className="topbar"><div className="wordmark"><CircleDot className="wordmark-ball" size={20} strokeWidth={1.8} /><span>KICKOFF<span className="wordmark-dot">.</span></span><span className="wordmark-tag">FRIENDS LEAGUE</span></div><div className="topbar-right"><span className="live-dot" /><span className="shared-label">শেয়ার্ড আর্কাইভ</span><button className="avatar-button" title="বন্ধুদের টুর্নামেন্ট">F</button></div></header>
       <div className="page-content tournament-content">
         <Link href="/" className="back-link"><ArrowLeft size={16} /> সব টুর্নামেন্ট</Link>
         <section className="tournament-hero">
@@ -202,7 +202,7 @@ export default function TournamentPage({ id }: { id: string }) {
           {(canStartFromLeague || canStartFromGroups) && <div className="advance-panel"><div className="advance-icon"><Sparkles size={18} /></div><div><strong>লিগ পর্ব শেষ—এবার নকআউট!</strong><span>তোমাদের বেছে নেওয়া নিয়ম অনুযায়ী সেরা দলগুলো এগোবে।</span></div><button className="button button-green" onClick={advance} disabled={save.isPending}>নকআউট তৈরি করো <ArrowRight size={16} /></button></div>}
           {canCreateNextRound && <div className="advance-panel"><div className="advance-icon"><Trophy size={18} /></div><div><strong>পরের রাউন্ডের সময়</strong><span>সব ম্যাচের ফল এসেছে—জয়ীদের নিয়ে পরের fixture বানাও।</span></div><button className="button button-green" onClick={advance} disabled={save.isPending}>পরের রাউন্ড তৈরি <ArrowRight size={16} /></button></div>}
         </section>
-        <footer className="page-footer"><span>MADE FOR FRIENDS. BUILT FOR MATCHDAY.</span><span><span className="footer-ball">◉</span> KEEP THE SCORE, KEEP THE STORY.</span></footer>
+        <footer className="page-footer"><span>MADE FOR FRIENDS. BUILT FOR MATCHDAY.</span><span><CircleDot className="footer-ball" size={13} /> KEEP THE SCORE, KEEP THE STORY.</span></footer>
       </div>
     </main>
   </div>;

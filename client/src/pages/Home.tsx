@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowDownRight, ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Plus, RotateCcw, Search, Shield, Sparkles, Trash2, Trophy, Users, X } from "lucide-react";
+import { ArrowDownRight, ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, CircleDot, CircleHelp, Clock3, House, Plus, RotateCcw, Search, Shield, Sparkles, Trash2, Trophy, Users, X } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -62,18 +62,18 @@ export default function Home() {
   return (
     <div className="app-shell">
       <aside className="side-rail">
-        <Link href="/" className="brand-mark" aria-label="Kickoff home"><span className="ball-mark">◉</span></Link>
+        <Link href="/" className="brand-mark" aria-label="Kickoff home"><CircleDot className="ball-mark" size={22} strokeWidth={1.7} /></Link>
         <nav className="rail-nav" aria-label="প্রধান নেভিগেশন">
-          <a className="rail-item active" href="#home" aria-label="হোম"><span className="rail-icon">⌂</span></a>
-          <a className="rail-item" href="#stats" aria-label="পরিসংখ্যান"><BarChart3 size={18} /></a>
-          <a className="rail-item" href="#archive" aria-label="আর্কাইভ"><Trophy size={18} /></a>
+          <a className="rail-item active" href="#home" aria-label="হোম"><House size={18} /><span className="rail-label">হোম</span></a>
+          <a className="rail-item" href="#stats" aria-label="পরিসংখ্যান"><BarChart3 size={18} /><span className="rail-label">রেকর্ড</span></a>
+          <a className="rail-item" href="#archive" aria-label="আর্কাইভ"><Trophy size={18} /><span className="rail-label">কাপ</span></a>
         </nav>
         <div className="rail-bottom"><span className="avatar-mini">F</span></div>
       </aside>
 
       <main className="main-canvas" id="home">
         <header className="topbar">
-          <div className="wordmark"><span className="wordmark-ball">◉</span><span>KICKOFF<span className="wordmark-dot">.</span></span><span className="wordmark-tag">FRIENDS LEAGUE</span></div>
+          <div className="wordmark"><CircleDot className="wordmark-ball" size={20} strokeWidth={1.8} /><span>KICKOFF<span className="wordmark-dot">.</span></span><span className="wordmark-tag">FRIENDS LEAGUE</span></div>
           <div className="topbar-right"><span className="live-dot" /> <span className="shared-label">শেয়ার্ড আর্কাইভ</span><button className="avatar-button" title="বন্ধুদের টুর্নামেন্ট">F</button></div>
         </header>
 
@@ -122,14 +122,14 @@ export default function Home() {
               <div className="archive-toolbar"><label className="archive-search"><Search size={17} /><input value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder="টুর্নামেন্ট বা দলের নাম খুঁজো" /></label><select className="archive-filter" value={archiveStatus} onChange={(event) => setArchiveStatus(event.target.value as typeof archiveStatus)} aria-label="টুর্নামেন্টের অবস্থা"><option value="all">সব টুর্নামেন্ট</option><option value="active">চলমান</option><option value="completed">শেষ হয়েছে</option></select></div>
               {tournaments.isLoading && <div className="loading-panel"><span className="spinner" /> আর্কাইভ খোলা হচ্ছে…</div>}
               {tournaments.isError && <div className="empty-panel error-panel"><CircleHelp size={22} /><div><strong>আর্কাইভ লোড হয়নি</strong><span>ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।</span></div><button className="text-button" onClick={() => tournaments.refetch()}>আবার চেষ্টা</button></div>}
-              {tournaments.isSuccess && tournaments.data.length === 0 && <div className="empty-panel"><div className="empty-ball">◉</div><div><strong>প্রথম ম্যাচের গল্পটা শুরু করো</strong><span>একটা নতুন টুর্নামেন্ট তৈরি করলেই তোমাদের আর্কাইভ তৈরি হবে।</span></div><button className="button button-lime" onClick={() => setCreateOpen(true)}><Plus size={16} /> প্রথম টুর্নামেন্ট</button></div>}
+              {tournaments.isSuccess && tournaments.data.length === 0 && <div className="empty-panel"><div className="empty-ball"><CircleDot size={22} /></div><div><strong>প্রথম ম্যাচের গল্পটা শুরু করো</strong><span>একটা নতুন টুর্নামেন্ট তৈরি করলেই তোমাদের আর্কাইভ তৈরি হবে।</span></div><button className="button button-lime" onClick={() => setCreateOpen(true)}><Plus size={16} /> প্রথম টুর্নামেন্ট</button></div>}
               {tournaments.isSuccess && tournaments.data.length > 0 && filteredTournaments.length === 0 && <div className="empty-panel">এই search/filter-এ কোনো tournament পাওয়া যায়নি।</div>}
               {!!filteredTournaments.length && <div className="tournament-grid">
               {filteredTournaments.map((item, index) => <Link className="tournament-card" href={`/t/${item.id}`} key={item.id}>
                 <div className={`card-top-stripe stripe-${index % 4}`} />
                 <div className="card-kicker"><span className="card-index">CUP / {String(index + 1).padStart(2, "0")}</span><span className={`status-pill ${item.status === "completed" ? "status-complete" : ""}`}><i />{item.status === "completed" ? "শেষ হয়েছে" : "চলছে"}</span></div>
                 <h3>{item.name}</h3>
-                <div className="card-format"><span className="format-ball">◉</span>{formatName(item.state.format)}</div>
+                <div className="card-format"><CircleDot className="format-ball" size={16} />{formatName(item.state.format)}</div>
                 <div className="team-chip-row">{item.state.teams.slice(0, 4).map((team) => <span className="team-chip" key={team.id}>{team.name}</span>)}{item.state.teams.length > 4 && <span className="team-chip more-chip">+{item.state.teams.length - 4}</span>}</div>
                 <div className="card-footer"><span><CalendarDays size={14} /> {friendlyDate(item.createdAt)}</span><span><Users size={14} /> {item.state.teams.length} দল</span><span className="card-arrow"><ArrowRight size={17} /></span></div>
               </Link>)}
@@ -143,7 +143,7 @@ export default function Home() {
               {trash.data?.map((item) => <div className="trash-item" key={item.id}><div><strong>{item.name}</strong><span>{item.state.teams.length} দল · {friendlyDate(item.createdAt)}</span></div><button className="button button-outline" disabled={restore.isPending} onClick={() => restore.mutate({ id: item.id })}><RotateCcw size={15} /> ফিরিয়ে আনো</button></div>)}
             </div>}
           </section>
-          <footer className="page-footer"><span>MADE FOR FRIENDS. BUILT FOR MATCHDAY.</span><span><span className="footer-ball">◉</span> KEEP THE SCORE, KEEP THE STORY.</span></footer>
+          <footer className="page-footer"><span>MADE FOR FRIENDS. BUILT FOR MATCHDAY.</span><span><CircleDot className="footer-ball" size={13} /> KEEP THE SCORE, KEEP THE STORY.</span></footer>
         </div>
       </main>
 
